@@ -3,7 +3,51 @@
 | Script | Purpose |
 | :-- | :-- |
 | `progress.py` | Validates `progress.json`, calculates progress and generates Markdown |
+| `progress-editor.html` | Edits `progress.json` in the browser, with a live preview of the profile section |
 | `check_repo.py` | Checks links, SVG files and workflows, and scans for secrets and email addresses |
+
+## Setup
+
+Clone this repository and [the profile](https://github.com/ignabisi/ignabisi) side by
+side in the same folder. There is nothing to install with `pip`.
+
+**Windows** (PowerShell): install [Git](https://git-scm.com/) and
+[Python](https://www.python.org/downloads/). If `python` is not found, use `py`.
+
+**macOS** (Terminal): install Git with `xcode-select --install`, and Python from
+[python.org](https://www.python.org/downloads/) or with `brew install python`. Use
+`python3` instead of `python`. Check `python3 --version` first, because the version
+that comes with Apple's tools is too old.
+
+The commands are otherwise the same on both. `.gitattributes` keeps line endings
+consistent between them.
+
+## Dependencies
+
+| Dependency | Needed for | Required |
+| :-- | :-- | :-- |
+| Python 3.11 or later, standard library only | All scripts and tests | Yes |
+| Git | Version control, and listing files in `check_repo.py` | Yes |
+| Web browser | `progress-editor.html` | Only for the editor |
+| Node.js 18 or later | Editor tests, which are skipped without it | No |
+| GitHub Actions hosted runners | CI, with Python 3.13 | Only on GitHub |
+| `actions/checkout` v7.0.1 | CI, pinned to a commit | Only on GitHub |
+| `actions/setup-python` v7.1.0 | CI, pinned to a commit | Only on GitHub |
+
+Pinned actions do not update themselves. To update one, replace both the commit and
+the version comment in the workflow.
+
+## Editor
+
+The editor holds no copy of the plan, the weights or the percentages. It reads them
+from the `progress.json` you open and works offline.
+
+- **Chrome and Edge** save directly to the file. If the file changed on disk after you
+  opened it, the editor refuses to overwrite it.
+- **Safari and Firefox** download a new `progress.json`. Replace the one in the
+  repository with it.
+
+It performs only basic validation. `progress.py render` validates everything.
 
 ## Calculation
 

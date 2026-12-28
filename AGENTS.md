@@ -19,6 +19,8 @@ Run all three before committing.
 - `progress.json` is the single source of truth. Never edit text between
   `<!-- progress:... -->` markers; run `python scripts/progress.py render`.
 - Never mark an item as completed, or add results, unless the owner says it happened.
+- `scripts/progress-editor.html` must not contain plan data. Its calculation must match
+  `progress.py`; `tests/test_editor.py` compares them when Node.js is available.
 - Do not repeat progress figures or domain weights in handwritten text.
 - No exam questions, dumps or copied course material. Summarize and link instead.
 - No secrets, personal data, employers or clients.
