@@ -12,169 +12,29 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
-import os
-import re
 import sys
-import tempfile
-from datetime import date, timedelta
+from contextlib import nullcontext
+from datetime import date
 from fractions import Fraction
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+from study_plan import (
+    ProgressError,
+    domain_progress,
+    exclusive,
+    items,
+    overall_progress,
+    parse,
+    percent,
+    read,
+    replace_block,
+    validate,
+    write_files,
+)
+
 HISTORY_LIMIT = 15
 BAR_WIDTH = 20
-
-
-class ProgressError(Exception):
-    """The input is invalid, and nothing has been written."""
-
-
-# --- Loading and validation ------------------------------------------------
-
-
-def _unique_keys(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ProgressError(f"progress.json: duplicate key {key!r}")
-        result[key] = value
-    return result
-
-
-def load(path: Path) -> dict:
-    try:
-        text = path.read_text(encoding="utf-8")
-        data = json.loads(text, object_pairs_hook=_unique_keys)
-    except json.JSONDecodeError as exc:
-        raise ProgressError(
-            f"{path.name}: invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}"
-        ) from exc
-    except (OSError, UnicodeDecodeError) as exc:
-        raise ProgressError(f"cannot read {path}: {exc}") from exc
-    validate(data)
-    return data
-
-
-def _fields(value, expected: dict, where: str) -> None:
-    """Require exactly the expected keys, each with the expected type."""
-    if not isinstance(value, dict):
-        raise ProgressError(f"{where}: expected an object")
-    if missing := expected.keys() - value.keys():
-        raise ProgressError(f"{where}: missing {', '.join(sorted(missing))}")
-    if unknown := value.keys() - expected.keys():
-        raise ProgressError(f"{where}: unknown field {', '.join(sorted(unknown))}")
-    for key, kind in expected.items():
-        # type() rather than isinstance(): True must not pass as an integer.
-        if type(value[key]) is not kind and kind is not object:
-            raise ProgressError(f"{where}.{key}: expected {kind.__name__}")
-        if kind is str and (not value[key].strip() or re.search(r"[\r\n<>|]", value[key])):
-            raise ProgressError(f"{where}.{key}: empty, or contains a line break, <, > or |")
-        if kind is list and not value[key]:
-            raise ProgressError(f"{where}.{key}: must not be empty")
-
-
-def _date(value, where: str) -> date | None:
-    if value is None:
-        return None
-    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ProgressError(f"{where}: expected null or a YYYY-MM-DD date")
-    try:
-        parsed = date.fromisoformat(value)
-    except ValueError as exc:
-        raise ProgressError(f"{where}: {exc}") from exc
-    # One day of tolerance: CI runs in UTC and may be behind the local date.
-    if parsed > date.today() + timedelta(days=1):
-        raise ProgressError(f"{where}: {value} is in the future")
-    return parsed
-
-
-def validate(data) -> None:
-    _fields(
-        data,
-        {"schema_version": int, "certification": dict, "last_updated": object, "domains": list},
-        "progress.json",
-    )
-    if data["schema_version"] != SCHEMA_VERSION:
-        raise ProgressError(f"schema_version: expected {SCHEMA_VERSION}")
-    _fields(
-        data["certification"], {"name": str, "exam_code": str, "guide_url": str}, "certification"
-    )
-    if not re.fullmatch(r"https://[^\s()]+", data["certification"]["guide_url"]):
-        raise ProgressError("certification.guide_url: expected an https URL")
-    updated = _date(data["last_updated"], "last_updated")
-
-    seen: set[str] = set()
-    completed: list[date] = []
-
-    def check_item(item: dict, pattern: str, where: str) -> None:
-        if not re.fullmatch(pattern, item["id"]):
-            raise ProgressError(f"{where}.id: unexpected value {item['id']!r}")
-        if item["id"] in seen:
-            raise ProgressError(f"{where}.id: duplicate {item['id']!r}")
-        seen.add(item["id"])
-        if done := _date(item["completed"], f"{item['id']}.completed"):
-            completed.append(done)
-
-    for index, domain in enumerate(data["domains"], 1):
-        where = f"domains[{index}]"
-        _fields(
-            domain,
-            {
-                "number": int, "name": str, "short_name": str, "weight": int,
-                "tasks": list, "labs": list,
-            },
-            where,
-        )  # fmt: skip
-        if domain["number"] != index:
-            raise ProgressError(f"{where}.number: expected {index}")
-        if not 0 < domain["weight"] <= 100:
-            raise ProgressError(f"{where}.weight: expected 1 to 100")
-        skills: set[str] = set()
-        for position, task in enumerate(domain["tasks"], 1):
-            task_where = f"{where}.tasks[{position}]"
-            _fields(task, {"id": str, "title": str, "skills": list}, task_where)
-            if task["id"] != f"{index}.{position}":
-                raise ProgressError(f"{task_where}.id: expected '{index}.{position}'")
-            for skill in task["skills"]:
-                _fields(skill, {"id": str, "title": str, "completed": object}, task_where)
-                check_item(skill, re.escape(task["id"]) + r"\.[1-9]\d*", task_where)
-                skills.add(skill["id"])
-        for lab in domain["labs"]:
-            _fields(
-                lab, {"id": str, "title": str, "skills": list, "completed": object}, f"{where}.labs"
-            )
-            check_item(lab, r"lab-\d{2}", f"{where}.labs")
-            for ref in lab["skills"]:
-                if not isinstance(ref, str) or ref not in skills:
-                    raise ProgressError(f"{lab['id']}: unknown skill {ref!r} in domain {index}")
-
-    total = sum(domain["weight"] for domain in data["domains"])
-    if total != 100:
-        raise ProgressError(f"domain weights add up to {total}, expected 100")
-    if completed and (updated is None or updated < max(completed)):
-        raise ProgressError("last_updated is older than the latest completed item")
-
-
-# --- Calculation -----------------------------------------------------------
-
-
-def items(domain: dict) -> list[dict]:
-    return [skill for task in domain["tasks"] for skill in task["skills"]] + domain["labs"]
-
-
-def domain_progress(domain: dict) -> Fraction:
-    entries = items(domain)
-    return Fraction(sum(entry["completed"] is not None for entry in entries), len(entries))
-
-
-def overall_progress(data: dict) -> Fraction:
-    return sum((d["weight"] * domain_progress(d) for d in data["domains"]), Fraction()) / 100
-
-
-def percent(value: Fraction) -> str:
-    """One decimal, rounded down, so 100% appears only when everything is done."""
-    tenths = int(value * 1000)
-    return f"{tenths // 10}%" if tenths % 10 == 0 else f"{tenths / 10:.1f}%"
+Changes = dict[Path, tuple[bytes, bytes]]  # Path: (content when read, new content).
 
 
 def bar(value: Fraction) -> str:
@@ -254,27 +114,8 @@ def render_labs(data: dict) -> str:
     return "\n".join(lines)
 
 
-def replace_block(text: str, name: str, content: str, where: str) -> str:
-    start, end = f"<!-- progress:{name}:start -->", f"<!-- progress:{name}:end -->"
-    if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
-        raise ProgressError(f"{where}: expected exactly one ordered pair of '{name}' markers")
-    before, rest = text.split(start)
-    _, after = rest.split(end)
-    newline = "\r\n" if "\r\n" in text else "\n"
-    block = newline.join([start, *content.split("\n"), "", end])
-    return f"{before}{block}{after}"
-
-
-def _read(path: Path) -> str:
-    # Bytes, not read_text(): universal newlines would hide CRLF and rewrite it.
-    try:
-        return path.read_bytes().decode("utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        raise ProgressError(f"cannot read {path}: {exc}") from exc
-
-
-def render_files(root: Path, data: dict) -> dict[Path, str]:
-    """Return the new text of every generated file that would change."""
+def render_files(root: Path, data: dict) -> Changes:
+    """Return every generated file that would change."""
     blocks = {
         root / "README.md": {"overview": render_overview(data), "history": render_history(data)},
         root / "labs" / "README.md": {"labs": render_labs(data)},
@@ -283,12 +124,15 @@ def render_files(root: Path, data: dict) -> dict[Path, str]:
         blocks[root / "domains" / f"domain-{d['number']}.md"] = {"checklist": render_checklist(d)}
     changes = {}
     for path, sections in blocks.items():
-        original = _read(path)
-        updated = original
+        original = read(path)
+        try:
+            text = original.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ProgressError(f"cannot read {path.name}: not UTF-8") from exc
         for name, content in sections.items():
-            updated = replace_block(updated, name, content, path.relative_to(root).as_posix())
-        if updated != original:
-            changes[path] = updated
+            text = replace_block(text, name, content, path.relative_to(root).as_posix())
+        if text.encode() != original:
+            changes[path] = (original, text.encode())
     return changes
 
 
@@ -296,36 +140,22 @@ def dump(data: dict) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def write(path: Path, text: str) -> None:
-    """Replace a file atomically, so an interruption cannot truncate it."""
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-    try:
-        with os.fdopen(handle, "wb") as stream:
-            stream.write(text.encode("utf-8"))
-        if path.exists():
-            os.chmod(temporary, path.stat().st_mode)
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
-
-
 # --- Commands --------------------------------------------------------------
 
 
-def apply(root: Path, changes: dict[Path, str], dry_run: bool) -> None:
+def apply(root: Path, changes: Changes, dry_run: bool) -> None:
     if not changes:
         print("Already up to date.")
-    for path, text in changes.items():
-        name = path.relative_to(root).as_posix()
-        if dry_run:
-            diff = difflib.unified_diff(
-                _read(path).splitlines(), text.splitlines(), f"a/{name}", f"b/{name}", lineterm=""
-            )
-            print("\n".join(diff))
-        else:
-            write(path, text)
-            print(f"Updated {name}")
+    names = {path: path.relative_to(root).as_posix() for path in changes}
+    if dry_run:
+        for path, (old, new) in changes.items():
+            before, after = old.decode().splitlines(), new.decode().splitlines()
+            name = names[path]
+            print("\n".join(difflib.unified_diff(before, after, f"a/{name}", f"b/{name}", lineterm="")))
+        return
+    write_files(changes)
+    for name in names.values():
+        print(f"Updated {name}")
 
 
 def set_completed(data: dict, ids: list[str], done: str | None) -> bool:
@@ -333,6 +163,8 @@ def set_completed(data: dict, ids: list[str], done: str | None) -> bool:
     known = {entry["id"]: entry for d in data["domains"] for entry in items(d)}
     if unknown := [item_id for item_id in ids if item_id not in known]:
         raise ProgressError(f"unknown item: {', '.join(unknown)}")
+    if done is not None and done > date.today().isoformat():
+        raise ProgressError("the completion date is in the future; record only finished work")
     changed = False
     for item_id in ids:
         entry = known[item_id]
@@ -369,34 +201,42 @@ def main(argv: list[str] | None = None) -> int:
 
     root = args.root.resolve()
     source = root / "progress.json"
+    writes = args.command in {"render", "complete", "reopen"} and not args.dry_run
     try:
-        data = load(source)
-        if args.command == "validate":
-            print("progress.json is valid.")
-        elif args.command == "status":
-            for d in data["domains"]:
-                value = domain_progress(d)
-                print(f"{bar(value)} {percent(value):>6}  {d['number']}. {d['name']}")
-            total = overall_progress(data)
-            print(f"{bar(total)} {percent(total):>6}  Study plan (weighted)")
-        elif args.command == "check":
-            if stale := render_files(root, data):
-                names = ", ".join(path.relative_to(root).as_posix() for path in stale)
-                print(f"Out of date: {names}. Run: python scripts/progress.py render", file=sys.stderr)
-                return 1
-            print("Generated files are up to date.")
-        elif args.command == "render":
-            apply(root, render_files(root, data), args.dry_run)
-        else:
-            done = args.date if args.command == "complete" else None
-            changes = {}
-            if set_completed(data, args.ids, done):
-                changes[source] = dump(data)
-            changes.update(render_files(root, data))
-            apply(root, changes, args.dry_run)
-    except ProgressError as exc:
+        # Held from reading to writing, so parallel commands cannot lose updates.
+        with exclusive(root) if writes else nullcontext():
+            return run(args, root, source)
+    except (ProgressError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def run(args: argparse.Namespace, root: Path, source: Path) -> int:
+    original = read(source)
+    data = parse(original)
+    if args.command == "validate":
+        print("progress.json is valid.")
+    elif args.command == "status":
+        for d in data["domains"]:
+            value = domain_progress(d)
+            print(f"{bar(value)} {percent(value):>6}  {d['number']}. {d['name']}")
+        total = overall_progress(data)
+        print(f"{bar(total)} {percent(total):>6}  Study plan (weighted)")
+    elif args.command == "check":
+        if stale := render_files(root, data):
+            names = ", ".join(path.relative_to(root).as_posix() for path in stale)
+            print(f"Out of date: {names}. Run: python scripts/progress.py render", file=sys.stderr)
+            return 1
+        print("Generated files are up to date.")
+    elif args.command == "render":
+        apply(root, render_files(root, data), args.dry_run)
+    else:
+        done = args.date if args.command == "complete" else None
+        changes: Changes = {}
+        if set_completed(data, args.ids, done):
+            changes[source] = (original, dump(data).encode())
+        changes.update(render_files(root, data))
+        apply(root, changes, args.dry_run)
     return 0
 
 

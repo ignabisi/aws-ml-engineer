@@ -2,13 +2,18 @@ import contextlib
 import copy
 import io
 import json
+import os
+import re
+import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import date, timedelta
 from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -108,10 +113,10 @@ class ValidationTests(unittest.TestCase):
             ("1.1.1.completed", lambda d: skill(d).update(completed="2026-02-30")),
             ("future", lambda d: skill(d).update(completed=future)),
             ("last_updated is older", lambda d: skill(d).update(completed="2026-01-01")),
-            ("unexpected value", lambda d: skill(d).update(id="2.1.1")),
-            ("duplicate", lambda d: skill(d).update(id="1.1.2")),
-            ("contains a line break", lambda d: skill(d).update(title="a | b")),
-            ("unknown field percent", lambda d: d["domains"][0].update(percent=50)),
+            ("expected id 1.1.1", lambda d: skill(d).update(id="2.1.1")),
+            ("skill 1: expected id", lambda d: skill(d).update(id="1.1.2")),
+            ("plain text", lambda d: skill(d).update(title="a | b")),
+            ("unknown field", lambda d: d["domains"][0].update(percent=50)),
             ("unknown skill", lambda d: d["domains"][0]["labs"][0].update(skills=["2.1.1"])),
             ("https URL", lambda d: d["certification"].update(guide_url="http://x.com")),
         ]
@@ -132,6 +137,26 @@ class ValidationTests(unittest.TestCase):
         for message, change in cases:
             with self.subTest(message):
                 self.rejects(message, change)
+
+    def test_official_outline_is_enforced(self):
+        def swap_weights(d):
+            d["domains"][0]["weight"], d["domains"][1]["weight"] = 24, 28
+
+        cases = [
+            lambda d: d["domains"][0]["tasks"][0]["skills"].pop(),
+            lambda d: d["domains"][3]["tasks"][0]["skills"].append(
+                {"id": "4.1.7", "title": "Extra", "completed": None}
+            ),
+            swap_weights,
+        ]
+        for index, change in enumerate(cases):
+            with self.subTest(index):
+                self.rejects("official exam guide", change)
+
+    def test_every_lab_has_a_plan_and_every_plan_a_lab(self):
+        planned = re.findall(r"^### (lab-\d+)$", (ROOT / "labs/README.md").read_text("utf-8"), re.M)
+        listed = [lab["id"] for domain in blank()["domains"] for lab in domain["labs"]]
+        self.assertEqual(sorted(planned), sorted(listed))
 
     def test_root_must_be_an_object(self):
         with self.assertRaises(progress.ProgressError):
@@ -158,6 +183,52 @@ class CommandTests(Workspace):
         self.run_cli("render")
         self.assertEqual(self.snapshot(), before)
         self.assertIn("Already up to date", self.out.getvalue())
+
+    def test_parallel_commands_lose_nothing(self):
+        ids = [f"1.1.{n}" for n in range(1, 7)]
+        script = str(ROOT / "scripts/progress.py")
+        running = [
+            subprocess.Popen(
+                [sys.executable, script, "--root", str(self.root), "complete", item],
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            ) for item in ids
+        ]  # fmt: skip
+        for process in running:
+            _, error = process.communicate(timeout=60)
+            self.assertEqual(process.returncode, 0, error)
+        skills = self.load()["domains"][0]["tasks"][0]["skills"]
+        self.assertEqual([s["id"] for s in skills if s["completed"]], ids)
+        self.assertEqual(self.run_cli("check"), 0)
+
+    def test_interrupted_update_is_recovered_by_render(self):
+        real = os.replace
+        calls = []
+
+        def fail_on_second(source, target):
+            calls.append(target)
+            if len(calls) > 1:
+                raise OSError(5, "I/O error")
+            real(source, target)
+
+        with mock.patch("os.replace", fail_on_second):
+            self.assertEqual(self.run_cli("complete", "1.1.1"), 2)
+        self.assertIn("1 of 3 files were updated", self.err.getvalue())
+        self.assertEqual(self.load()["domains"][0]["tasks"][0]["skills"][0]["completed"], date.today().isoformat())
+        self.assertEqual(self.run_cli("check"), 1)
+        self.assertEqual(self.run_cli("render"), 0)
+        self.assertEqual(self.run_cli("check"), 0)
+
+    def test_documented_commands_work(self):
+        for name in ("README.md", "scripts/README.md"):
+            text = (ROOT / name).read_text("utf-8")
+            for line in re.findall(r"^python scripts/progress\.py (.*)$", text, re.M):
+                with self.subTest(line):
+                    self.assertEqual(self.run_cli(*shlex.split(line, comments=True)), 0, self.err.getvalue())
+
+    def test_future_completion_is_refused(self):
+        tomorrow = (date.today() + timedelta(days=1)).isoformat()
+        self.assertEqual(self.run_cli("complete", "1.1.1", "--date", tomorrow), 2)
+        self.assertIn("in the future", self.err.getvalue())
 
     def test_reopen_restores_the_checklist(self):
         page = self.root / "domains/domain-1.md"
