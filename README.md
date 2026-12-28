@@ -17,6 +17,7 @@ certification, organized around the official MLA-C02 exam guide.
 | [4. Operating, Monitoring, and Securing ML and AI Solutions](domains/domain-4.md) | 24% | 0/27 | `░░░░░░░░░░░░░░░░░░░░` 0% |
 
 Last updated: not started
+
 <!-- progress:overview:end -->
 
 The percentage measures how much of this study plan is done. It does not estimate
@@ -57,8 +58,7 @@ The order follows dependencies between topics. There are no target dates yet.
 
 ## Updating progress
 
-Requires Python 3.11 or later and has no dependencies. On Windows, use `py` if
-`python` is not available.
+Requires Python 3.11 or later. See [setup for Windows and macOS](scripts/README.md#setup).
 
 ```sh
 python scripts/progress.py status              # show progress
@@ -67,6 +67,9 @@ python scripts/progress.py complete lab-01 --date 2027-01-15
 python scripts/progress.py reopen 1.1.1        # undo
 python scripts/progress.py render              # regenerate after editing the JSON by hand
 ```
+
+To use checkboxes instead, open [`scripts/progress-editor.html`](scripts/progress-editor.html)
+from your clone in a browser. It edits `progress.json` only, so run `render` afterwards.
 
 Add `--dry-run` to `complete`, `reopen` or `render` to preview the changes. Then
 commit and push:
@@ -85,4 +88,5 @@ See [how the automation works](scripts/README.md).
 
 <!-- progress:history:start -->
 _Nothing completed yet._
+
 <!-- progress:history:end -->

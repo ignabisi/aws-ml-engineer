@@ -49,6 +49,7 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 - [ ] [`lab-01`](../labs/README.md#lab-01) Columnar data pipeline with quality checks
 - [ ] [`lab-02`](../labs/README.md#lab-02) Document chunking and vector search
+
 <!-- progress:checklist:end -->
 
 ## Notes

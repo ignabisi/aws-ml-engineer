@@ -49,6 +49,7 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 - [ ] [`lab-07`](../labs/README.md#lab-07) Drift detection and monitoring dashboard
 - [ ] [`lab-08`](../labs/README.md#lab-08) Least-privilege access review and cost guardrails
+
 <!-- progress:checklist:end -->
 
 ## Notes

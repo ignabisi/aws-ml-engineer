@@ -51,6 +51,7 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 - [ ] [`lab-03`](../labs/README.md#lab-03) Reproducible training with experiment tracking
 - [ ] [`lab-04`](../labs/README.md#lab-04) RAG evaluation harness
+
 <!-- progress:checklist:end -->
 
 ## Notes

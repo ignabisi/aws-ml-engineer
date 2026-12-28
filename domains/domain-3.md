@@ -54,6 +54,7 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 - [ ] [`lab-05`](../labs/README.md#lab-05) Containerized inference service
 - [ ] [`lab-06`](../labs/README.md#lab-06) CI/CD pipeline with model versioning and rollback
+
 <!-- progress:checklist:end -->
 
 ## Notes

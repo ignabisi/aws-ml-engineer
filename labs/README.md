@@ -11,6 +11,7 @@
 | [`lab-06`](#lab-06) | CI/CD pipeline with model versioning and rollback | 3.3.1, 3.3.4, 3.3.6 | Planned |
 | [`lab-07`](#lab-07) | Drift detection and monitoring dashboard | 4.1.3, 4.2.3 | Planned |
 | [`lab-08`](#lab-08) | Least-privilege access review and cost guardrails | 4.2.5, 4.3.2, 4.3.3 | Planned |
+
 <!-- progress:labs:end -->
 
 ## Before running anything on AWS

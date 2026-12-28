@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "certification": {
-    "name": "AWS Certified Machine Learning Engineer - Associate",
+    "name": "AWS Certified Machine Learning Engineer – Associate",
     "exam_code": "MLA-C02",
     "guide_url": "https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html"
   },
@@ -10,6 +10,7 @@
     {
       "number": 1,
       "name": "Data Preparation for ML and AI",
+      "short_name": "Data preparation for ML and AI",
       "weight": 28,
       "tasks": [
         {
@@ -182,6 +183,7 @@
     {
       "number": 2,
       "name": "ML Model and Foundation Model (FM) Development",
+      "short_name": "ML and foundation model development",
       "weight": 24,
       "tasks": [
         {
@@ -363,6 +365,7 @@
     {
       "number": 3,
       "name": "Deployment and Orchestration of ML and AI Workflows",
+      "short_name": "Deployment and orchestration",
       "weight": 24,
       "tasks": [
         {
@@ -559,6 +562,7 @@
     {
       "number": 4,
       "name": "Operating, Monitoring, and Securing ML and AI Solutions",
+      "short_name": "Operations, monitoring and security",
       "weight": 24,
       "tasks": [
         {

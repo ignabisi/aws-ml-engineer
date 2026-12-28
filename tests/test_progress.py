@@ -123,6 +123,7 @@ class ValidationTests(unittest.TestCase):
         cases = [
             ("weights add up to 76", lambda d: d["domains"].pop()),
             ("expected 1", lambda d: d["domains"].pop(0)),
+            ("missing short_name", lambda d: d["domains"][0].pop("short_name")),
             ("missing tasks", lambda d: d["domains"][0].pop("tasks")),
             ("tasks: must not be empty", lambda d: d["domains"][0].update(tasks=[])),
             ("skills: must not be empty", lambda d: d["domains"][0]["tasks"][0].update(skills=[])),

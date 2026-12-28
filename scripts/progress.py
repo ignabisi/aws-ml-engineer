@@ -118,8 +118,13 @@ def validate(data) -> None:
     for index, domain in enumerate(data["domains"], 1):
         where = f"domains[{index}]"
         _fields(
-            domain, {"number": int, "name": str, "weight": int, "tasks": list, "labs": list}, where
-        )
+            domain,
+            {
+                "number": int, "name": str, "short_name": str, "weight": int,
+                "tasks": list, "labs": list,
+            },
+            where,
+        )  # fmt: skip
         if domain["number"] != index:
             raise ProgressError(f"{where}.number: expected {index}")
         if not 0 < domain["weight"] <= 100:
@@ -256,7 +261,7 @@ def replace_block(text: str, name: str, content: str, where: str) -> str:
     before, rest = text.split(start)
     _, after = rest.split(end)
     newline = "\r\n" if "\r\n" in text else "\n"
-    block = newline.join([start, *content.split("\n"), end])
+    block = newline.join([start, *content.split("\n"), "", end])
     return f"{before}{block}{after}"
 
 
