@@ -12,6 +12,7 @@ header,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header button{margin-left:auto}
 button{font:600 14px system-ui;border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--bg);color:var(--fg);cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
+fieldset{border:0;margin:0;padding:0;min-width:0}
 #save:not(:disabled){background:#98e6d4;color:#082120}
 small,aside{color:var(--sub);font:13px monospace}
 section,article{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:8px}
@@ -26,7 +27,7 @@ details{border-top:1px solid var(--line);padding:9px 0}
 summary{cursor:pointer;font-weight:600}
 label{display:block;font-size:14px;padding:2px 0}
 #total{color:var(--link)}
-#message{margin:12px 0 0;white-space:pre-line}
+#message{margin:12px 0;white-space:pre-line}
 @media(max-width:600px){body{padding:12px;font-size:15px}article{padding:14px}table{font-size:12px}td,th{padding:4px}}
 </style>
 <header><small>aws-ml-engineer / Editor de progreso</small><button id="theme" type="button">Modo claro</button></header>
@@ -39,7 +40,7 @@ label{display:block;font-size:14px;padding:2px 0}
     <input id="file" type="file" accept=".json,application/json" hidden>
   </div>
   <aside id="message" role="status">Todo ocurre en este navegador. No se envía nada.</aside>
-  <div id="plan"></div>
+  <fieldset id="plan"></fieldset>
 </section>
 <article id="preview" lang="en" hidden>
   <h2>Certification goal</h2>
@@ -51,24 +52,112 @@ label{display:block;font-size:14px;padding:2px 0}
   </table>
 </article>
 <script id="core">
-// Pure functions, also run by tests/test_editor.py. progress.py remains the full validator.
+// Pure functions, also run by tests/test_editor.py against the shared contract.
+// parsePlan applies the same rules as study_plan.py, except for the number of
+// official skills: the editor cannot add or remove any.
 "use strict";
+const MAX_BYTES = 1_000_000;
 const itemsOf = domain => [...domain.tasks.flatMap(task => task.skills), ...domain.labs];
 const isDone = item => item.completed !== null;
+const refuse = message => { throw new Error(message); };
 
-function parsePlan(text) {
-  const plan = JSON.parse(text);
-  if (plan?.schema_version !== 1) throw new Error("schema_version no compatible");
-  for (const domain of plan.domains)
-    for (const item of itemsOf(domain))
-      if (typeof item.id !== "string" || (item.completed !== null && !/^\d{4}-\d\d-\d\d$/.test(item.completed)))
-        throw new Error("elemento no válido: " + item.id);
-  if (plan.domains.reduce((sum, domain) => sum + domain.weight, 0) !== 100)
-    throw new Error("los pesos no suman 100");
+// JSON.parse keeps the last of several equal keys and turns 75.0 into 75.
+function checkSyntax(text) {
+  const open = [];
+  for (const [token, after] of text.matchAll(/"(?:[^"\\]|\\.)*"(\s*:)?|[{}\[\]]|-?\d[\d.eE+-]*/g)) {
+    if (token === "{") open.push(new Set());
+    else if (token === "[") open.push(null);
+    else if (token === "}" || token === "]") open.pop();
+    else if (after) {
+      const key = JSON.parse(token.slice(0, -after.length));
+      if (open.at(-1).has(key)) refuse("hay una clave repetida");
+      open.at(-1).add(key);
+    } else if (token[0] !== '"' && /[.eE]/.test(token)) refuse("los números deben ser enteros");
+  }
+}
+
+function checkFields(value, expected, where) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) refuse(`${where}: se esperaba un objeto`);
+  for (const [key, type] of Object.entries(expected)) {
+    if (!Object.hasOwn(value, key)) refuse(`${where}: falta ${key}`);
+    const field = value[key];
+    if (type === "list" ? !Array.isArray(field) || field.length === 0
+      : type === "integer" ? !Number.isInteger(field)
+      : type === "string" && typeof field !== "string") refuse(`${where}.${key}: valor no válido`);
+  }
+  if (Object.keys(value).length !== Object.keys(expected).length) refuse(`${where}: hay un campo desconocido`);
+}
+
+function checkText(value, where) {
+  if (!/^[A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ ,.()&'\/:+–-]{0,119}$/.test(value) || value.endsWith(" ") || /www\.|:\/\//i.test(value))
+    refuse(`${where}: texto no válido`);
+}
+
+function checkDate(value, latest, where) {
+  if (value === null) return;
+  if (typeof value !== "string" || !/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/.test(value)) refuse(`${where}: fecha no válida`);
+  const parsed = new Date(value + "T00:00:00Z");
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) refuse(`${where}: la fecha no existe`);
+  if (value > latest) refuse(`${where}: la fecha es futura`);
+}
+
+function parsePlan(text, today) {
+  if (text.length > MAX_BYTES) refuse("el archivo es demasiado grande");
+  let plan;
+  try { plan = JSON.parse(text); } catch { refuse("no es un JSON válido"); }
+  checkSyntax(text);
+  // One day of tolerance, as in study_plan.py.
+  const tomorrow = new Date(today + "T00:00:00Z");
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const latest = tomorrow.toISOString().slice(0, 10);
+
+  checkFields(plan, { schema_version: "integer", certification: "object", last_updated: "any", domains: "list" }, "progress.json");
+  if (plan.schema_version !== 1) refuse("schema_version: versión no compatible");
+  checkFields(plan.certification, { name: "string", exam_code: "string", guide_url: "string" }, "certification");
+  checkText(plan.certification.name, "certification.name");
+  if (!/^[A-Z0-9-]{3,12}$/.test(plan.certification.exam_code)) refuse("certification.exam_code: valor no válido");
+  if (!/^https:\/\/[A-Za-z0-9.\/_-]{1,300}$/.test(plan.certification.guide_url)) refuse("certification.guide_url: valor no válido");
+  checkDate(plan.last_updated, latest, "last_updated");
+
+  const labs = new Set();
+  plan.domains.forEach((domain, index) => {
+    const number = index + 1, where = `domains[${number}]`, skills = new Set();
+    checkFields(domain, { number: "integer", name: "string", short_name: "string", weight: "integer", tasks: "list", labs: "list" }, where);
+    if (domain.number !== number) refuse(`${where}.number: se esperaba ${number}`);
+    checkText(domain.name, `${where}.name`);
+    checkText(domain.short_name, `${where}.short_name`);
+    if (domain.weight < 1 || domain.weight > 100) refuse(`${where}.weight: valor no válido`);
+    domain.tasks.forEach((task, position) => {
+      const taskId = `${number}.${position + 1}`;
+      checkFields(task, { id: "string", title: "string", skills: "list" }, taskId);
+      if (task.id !== taskId) refuse(`${where}: se esperaba la tarea ${taskId}`);
+      checkText(task.title, taskId);
+      task.skills.forEach((skill, order) => {
+        const id = `${taskId}.${order + 1}`;
+        checkFields(skill, { id: "string", title: "string", completed: "any" }, id);
+        if (skill.id !== id) refuse(`${taskId}: se esperaba la habilidad ${id}`);
+        checkText(skill.title, id);
+        checkDate(skill.completed, latest, id);
+        skills.add(id);
+      });
+    });
+    domain.labs.forEach((lab, order) => {
+      const labWhere = `${where}.labs[${order + 1}]`;
+      checkFields(lab, { id: "string", title: "string", skills: "list", completed: "any" }, labWhere);
+      if (!/^lab-[0-9]{2}$/.test(lab.id) || labs.has(lab.id)) refuse(`${labWhere}.id: no válido o repetido`);
+      labs.add(lab.id);
+      checkText(lab.title, labWhere);
+      if (!lab.skills.every(id => skills.has(id)) || new Set(lab.skills).size !== lab.skills.length) refuse(`${labWhere}.skills: valor no válido`);
+      checkDate(lab.completed, latest, labWhere);
+    });
+  });
+  if (plan.domains.reduce((sum, domain) => sum + domain.weight, 0) !== 100) refuse("los pesos no suman 100");
+  const newest = plan.domains.flatMap(itemsOf).filter(isDone).map(item => item.completed).sort().at(-1);
+  if (newest && (plan.last_updated === null || plan.last_updated < newest)) refuse("last_updated es anterior a la última tarea completada");
   return plan;
 }
 
-// Same rounding as progress.py: down to one decimal, using integers only.
+// Same rounding as study_plan.py: down to one decimal, using integers only.
 const formatTenths = tenths => (tenths % 10n === 0n ? `${tenths / 10n}` : `${tenths / 10n}.${tenths % 10n}`) + "%";
 
 function calculate(plan) {
@@ -103,23 +192,53 @@ function localDate(now) {
   const two = number => String(number).padStart(2, "0");
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
+
+// Resolves only when the file is known to contain the new text.
+async function saveToFile(handle, expected, text) {
+  const readText = async () => (await handle.getFile()).text();
+  // The browser writes to a temporary file and replaces the original on close().
+  const stream = await handle.createWritable();
+  try {
+    await stream.write(text);
+    if (await readText() !== expected) refuse("el archivo cambió en el disco. Volvé a abrirlo; no se guardó nada.");
+    await stream.close();
+  } catch (error) {
+    await stream.abort().catch(() => {});
+    throw error;
+  }
+  if (await readText() !== text) refuse("no se pudo confirmar el guardado. Revisá el archivo antes de seguir.");
+}
 </script>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-let original = null, handle = null, checked = new Map(), current = null;
+// The open file: { text, name, handle, checked }. Replaced as a whole or not at all.
+let session = null, current = null, busy = false;
 
 const say = text => { $("message").textContent = text; };
+const reportError = error => { if (error.name !== "AbortError") say("Error: " + error.message); };
 function make(tag, text) {
   const element = document.createElement(tag);
   if (text !== undefined) element.textContent = text;
   return element;
 }
 
+function updateControls() {
+  $("open").disabled = $("file").disabled = $("plan").disabled = busy;
+  $("save").disabled = busy || !current?.changed;
+}
+
+// Nothing can be opened, edited or saved again until the operation ends.
+async function exclusively(operation) {
+  if (busy) return;
+  busy = true;
+  updateControls();
+  try { await operation(); } catch (error) { reportError(error); } finally { busy = false; updateControls(); }
+}
+
 function refresh() {
-  current = applyChanges(original, checked, localDate(new Date()));
-  const { plan, changed } = current, result = calculate(plan);
-  $("save").disabled = !changed;
+  current = applyChanges(session.text, session.checked, localDate(new Date()));
+  const { plan } = current, result = calculate(plan);
   $("exam").textContent = `${plan.certification.name} (${plan.certification.exam_code})`;
   $("total").textContent = result.total;
   $("date").textContent = plan.last_updated === null ? "Not started yet"
@@ -130,6 +249,7 @@ function refresh() {
     return row;
   }));
   $("preview").hidden = false;
+  updateControls();
 }
 
 function choice(item) {
@@ -137,71 +257,67 @@ function choice(item) {
   box.type = "checkbox";
   box.value = item.id;
   box.checked = isDone(item);
-  box.onchange = () => { checked.set(item.id, box.checked); refresh(); };
+  box.onchange = () => { session.checked.set(item.id, box.checked); refresh(); };
   label.append(box, ` ${item.id} ${item.title}` + (isDone(item) ? ` (${item.completed})` : ""));
   return label;
 }
 
-function load(text, name) {
-  const plan = parsePlan(text);
-  original = text;
-  checked = new Map();
-  $("plan").replaceChildren(...plan.domains.map(domain => {
+function start(text, name, handle) {
+  // Validate and build everything first. An invalid file leaves the current session as it was.
+  const plan = parsePlan(text, localDate(new Date()));
+  const expanded = [...document.querySelectorAll("#plan details")].map(details => details.open);
+  const sections = plan.domains.map((domain, index) => {
     const details = make("details");
+    details.open = expanded[index] ?? false;
     details.append(make("summary", `${domain.number}. ${domain.short_name}`));
     for (const task of domain.tasks) details.append(make("h3", `${task.id} ${task.title}`), ...task.skills.map(choice));
     details.append(make("h3", "Labs"), ...domain.labs.map(choice));
     return details;
-  }));
+  });
+  session = { text, name, handle, checked: new Map() };
+  $("plan").replaceChildren(...sections);
   refresh();
-  say(`${name} abierto.`);
 }
 
-const canDiscard = () => !current?.changed || confirm("Hay cambios sin guardar. ¿Descartarlos?");
-const reportError = error => { if (error.name !== "AbortError") say("Error: " + error.message); };
+async function openFile(file, handle) {
+  if (file.size > MAX_BYTES) refuse("el archivo es demasiado grande");
+  start(await file.text(), file.name ?? handle.name, handle);
+  say(`${session.name} abierto.`);
+}
 
-$("open").onclick = async () => {
-  if (!canDiscard()) return;
+$("open").onclick = () => {
+  if (current?.changed && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
   if (!window.showOpenFilePicker) return $("file").click();
-  try {
-    const [picked] = await window.showOpenFilePicker({ types: [{ accept: { "application/json": [".json"] } }] });
-    load(await (await picked.getFile()).text(), picked.name);
-    handle = picked;
-  } catch (error) { reportError(error); }
+  exclusively(async () => {
+    const [handle] = await window.showOpenFilePicker({ types: [{ accept: { "application/json": [".json"] } }] });
+    await openFile(await handle.getFile(), handle);
+  });
 };
 
-$("file").onchange = async event => {
+$("file").onchange = event => {
   const [file] = event.target.files;
-  event.target.value = "";
-  if (!file) return;
-  try { load(await file.text(), file.name); handle = null; } catch (error) { reportError(error); }
+  if (file) exclusively(() => openFile(file, null)).finally(() => { event.target.value = ""; });
 };
 
-$("save").onclick = async () => {
-  const text = serialize(current.plan);
-  const next = "Ahora ejecutá: python scripts/progress.py render";
-  try {
-    if (handle) {
-      if (await (await handle.getFile()).text() !== original)
-        throw new Error("el archivo cambió en el disco. Volvé a abrirlo; no se guardó nada.");
-      const stream = await handle.createWritable();
-      await stream.write(text);
-      await stream.close();
-      load(text, handle.name);
-      say("Guardado. " + next);
-    } else {
-      const link = make("a");
-      link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-      link.download = "progress.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      load(text, "progress.json");
-      say("Descargado. Reemplazá progress.json en el repositorio con ese archivo.\n" + next);
-    }
-  } catch (error) { reportError(error); }
-};
+$("save").onclick = () => exclusively(async () => {
+  const text = serialize(current.plan), next = "Ahora ejecutá: python scripts/progress.py render";
+  if (session.handle) {
+    say("Guardando…");
+    await saveToFile(session.handle, session.text, text);
+    start(text, session.name, session.handle);
+    say("Guardado y comprobado. " + next);
+    return;
+  }
+  const link = make("a");
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  link.download = "progress.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  // The page cannot tell whether a download finished, so the changes stay marked as unsaved.
+  say("Descarga solicitada. Comprobá que terminó y reemplazá con ella el progress.json del repositorio.\n" + next);
+});
 
 $("theme").onclick = () => { $("theme").textContent = document.body.classList.toggle("light") ? "Modo oscuro" : "Modo claro"; };
-addEventListener("beforeunload", event => { if (current?.changed) event.preventDefault(); });
+addEventListener("beforeunload", event => { if (busy || current?.changed) event.preventDefault(); });
 </script>
 </html>
