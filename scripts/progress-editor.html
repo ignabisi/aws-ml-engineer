@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Editor de progreso</title>
+<style>
+*{box-sizing:border-box}
+body{--bg:#0d1117;--fg:#e6edf3;--line:#30363d;--sub:#98a6b6;--link:#58a6ff;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui;margin:0 auto;padding:24px 16px;max-width:932px}
+body.light{--bg:white;--fg:#1f2328;--line:#d0d7de;--sub:#59636e;--link:#0969da}
+header,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header button{margin-left:auto}
+button{font:600 14px system-ui;border:1px solid var(--line);border-radius:8px;padding:9px 13px;background:var(--bg);color:var(--fg);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#save:not(:disabled){background:#98e6d4;color:#082120}
+small,aside{color:var(--sub);font:13px monospace}
+section,article{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:8px}
+article{padding:24px 32px}
+h2{font-size:1.5em;line-height:1.25;margin:0 0 16px;padding-bottom:.3em;border-bottom:1px solid var(--line)}
+h3{font-size:14px;margin:14px 0 4px}
+p{margin:0 0 16px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--line);padding:7px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+details{border-top:1px solid var(--line);padding:9px 0}
+summary{cursor:pointer;font-weight:600}
+label{display:block;font-size:14px;padding:2px 0}
+#total{color:var(--link)}
+#message{margin:12px 0 0;white-space:pre-line}
+@media(max-width:600px){body{padding:12px;font-size:15px}article{padding:14px}table{font-size:12px}td,th{padding:4px}}
+</style>
+<header><small>aws-ml-engineer / Editor de progreso</small><button id="theme" type="button">Modo claro</button></header>
+<section>
+  <b>Avance del plan de estudio</b>
+  <p>Abrí <code>progress.json</code>, marcá lo que completaste y guardá. Los porcentajes se calculan solos.</p>
+  <div class="actions">
+    <button id="open" type="button">Abrir progress.json</button>
+    <button id="save" type="button" disabled>Guardar progress.json</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <aside id="message" role="status">Todo ocurre en este navegador. No se envía nada.</aside>
+  <div id="plan"></div>
+</section>
+<article id="preview" lang="en" hidden>
+  <h2>Certification goal</h2>
+  <p><strong id="exam"></strong></p>
+  <p><strong>Study progress · <span id="total"></span></strong><br><span id="date"></span></p>
+  <table>
+    <thead><tr><th>Study area</th><th>Exam weight</th><th>Completed</th></tr></thead>
+    <tbody id="areas"></tbody>
+  </table>
+</article>
+<script id="core">
+// Pure functions, also run by tests/test_editor.py. progress.py remains the full validator.
+"use strict";
+const itemsOf = domain => [...domain.tasks.flatMap(task => task.skills), ...domain.labs];
+const isDone = item => item.completed !== null;
+
+function parsePlan(text) {
+  const plan = JSON.parse(text);
+  if (plan?.schema_version !== 1) throw new Error("schema_version no compatible");
+  for (const domain of plan.domains)
+    for (const item of itemsOf(domain))
+      if (typeof item.id !== "string" || (item.completed !== null && !/^\d{4}-\d\d-\d\d$/.test(item.completed)))
+        throw new Error("elemento no válido: " + item.id);
+  if (plan.domains.reduce((sum, domain) => sum + domain.weight, 0) !== 100)
+    throw new Error("los pesos no suman 100");
+  return plan;
+}
+
+// Same rounding as progress.py: down to one decimal, using integers only.
+const formatTenths = tenths => (tenths % 10n === 0n ? `${tenths / 10n}` : `${tenths / 10n}.${tenths % 10n}`) + "%";
+
+function calculate(plan) {
+  const areas = plan.domains.map(domain => {
+    const items = itemsOf(domain);
+    return { weight: BigInt(domain.weight), done: BigInt(items.filter(isDone).length), all: BigInt(items.length) };
+  });
+  const common = areas.reduce((product, area) => product * area.all, 1n);
+  const sum = areas.reduce((total, area) => total + area.weight * area.done * (common / area.all), 0n);
+  return {
+    total: formatTenths(sum * 10n / common),
+    areas: areas.map(area => formatTenths(area.done * 1000n / area.all)),
+  };
+}
+
+const serialize = plan => JSON.stringify(plan, null, 2) + "\n";
+
+// Rebuild from the original, so undoing a click also restores its original dates.
+function applyChanges(original, checked, today) {
+  const plan = JSON.parse(original);
+  let changed = false;
+  for (const item of plan.domains.flatMap(itemsOf)) {
+    if (!checked.has(item.id) || checked.get(item.id) === isDone(item)) continue;
+    item.completed = checked.get(item.id) ? today : null;
+    changed = true;
+  }
+  if (changed && (plan.last_updated === null || plan.last_updated < today)) plan.last_updated = today;
+  return { plan, changed };
+}
+
+function localDate(now) {
+  const two = number => String(number).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let original = null, handle = null, checked = new Map(), current = null;
+
+const say = text => { $("message").textContent = text; };
+function make(tag, text) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function refresh() {
+  current = applyChanges(original, checked, localDate(new Date()));
+  const { plan, changed } = current, result = calculate(plan);
+  $("save").disabled = !changed;
+  $("exam").textContent = `${plan.certification.name} (${plan.certification.exam_code})`;
+  $("total").textContent = result.total;
+  $("date").textContent = plan.last_updated === null ? "Not started yet"
+    : "Updated " + new Date(plan.last_updated + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  $("areas").replaceChildren(...plan.domains.map((domain, index) => {
+    const row = make("tr");
+    row.append(make("td", domain.short_name), make("td", domain.weight + "%"), make("td", result.areas[index]));
+    return row;
+  }));
+  $("preview").hidden = false;
+}
+
+function choice(item) {
+  const label = make("label"), box = make("input");
+  box.type = "checkbox";
+  box.value = item.id;
+  box.checked = isDone(item);
+  box.onchange = () => { checked.set(item.id, box.checked); refresh(); };
+  label.append(box, ` ${item.id} ${item.title}` + (isDone(item) ? ` (${item.completed})` : ""));
+  return label;
+}
+
+function load(text, name) {
+  const plan = parsePlan(text);
+  original = text;
+  checked = new Map();
+  $("plan").replaceChildren(...plan.domains.map(domain => {
+    const details = make("details");
+    details.append(make("summary", `${domain.number}. ${domain.short_name}`));
+    for (const task of domain.tasks) details.append(make("h3", `${task.id} ${task.title}`), ...task.skills.map(choice));
+    details.append(make("h3", "Labs"), ...domain.labs.map(choice));
+    return details;
+  }));
+  refresh();
+  say(`${name} abierto.`);
+}
+
+const canDiscard = () => !current?.changed || confirm("Hay cambios sin guardar. ¿Descartarlos?");
+const reportError = error => { if (error.name !== "AbortError") say("Error: " + error.message); };
+
+$("open").onclick = async () => {
+  if (!canDiscard()) return;
+  if (!window.showOpenFilePicker) return $("file").click();
+  try {
+    const [picked] = await window.showOpenFilePicker({ types: [{ accept: { "application/json": [".json"] } }] });
+    load(await (await picked.getFile()).text(), picked.name);
+    handle = picked;
+  } catch (error) { reportError(error); }
+};
+
+$("file").onchange = async event => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file) return;
+  try { load(await file.text(), file.name); handle = null; } catch (error) { reportError(error); }
+};
+
+$("save").onclick = async () => {
+  const text = serialize(current.plan);
+  const next = "Ahora ejecutá: python scripts/progress.py render";
+  try {
+    if (handle) {
+      if (await (await handle.getFile()).text() !== original)
+        throw new Error("el archivo cambió en el disco. Volvé a abrirlo; no se guardó nada.");
+      const stream = await handle.createWritable();
+      await stream.write(text);
+      await stream.close();
+      load(text, handle.name);
+      say("Guardado. " + next);
+    } else {
+      const link = make("a");
+      link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+      link.download = "progress.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      load(text, "progress.json");
+      say("Descargado. Reemplazá progress.json en el repositorio con ese archivo.\n" + next);
+    }
+  } catch (error) { reportError(error); }
+};
+
+$("theme").onclick = () => { $("theme").textContent = document.body.classList.toggle("light") ? "Modo oscuro" : "Modo claro"; };
+addEventListener("beforeunload", event => { if (current?.changed) event.preventDefault(); });
+</script>
+</html>
