@@ -54,8 +54,19 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 - [ ] [`lab-05`](../labs/README.md#lab-05) Containerized inference service
 - [ ] [`lab-06`](../labs/README.md#lab-06) CI/CD pipeline with model versioning and rollback
+- [ ] [`lab-09`](../labs/README.md#lab-09) Agent with tools, state and versioned releases
 
 <!-- progress:checklist:end -->
+
+## Details to cover
+
+Points from the official outline that the short summaries above leave out:
+
+- `3.1.2`: multi-container as well as multi-model endpoints
+- `3.1.6`: how agents communicate with tools and with each other
+- `3.2.2`: passing values between infrastructure stacks
+- `3.2.7`: document indexing and retrieval settings
+- `3.3.2`: CodeBuild, CodeCommit, CodeDeploy, CodePipeline and CodeConnections
 
 ## Notes
 

@@ -52,6 +52,16 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 <!-- progress:checklist:end -->
 
+## Details to cover
+
+Points from the official outline that the short summaries above leave out:
+
+- `1.1.2`: how data structure affects the choice of storage
+- `1.1.3`, `1.1.7`: scaling limits of ingestion and vector databases
+- `1.1.5`: both reading and writing each format
+- `1.2.9`: continued pre-training as well as fine-tuning and distillation
+- `1.3.4`: a bias metric for each data type
+
 ## Notes
 
 _No notes yet._

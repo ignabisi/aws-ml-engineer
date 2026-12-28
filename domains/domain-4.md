@@ -47,10 +47,20 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 ### Labs
 
-- [ ] [`lab-07`](../labs/README.md#lab-07) Drift detection and monitoring dashboard
-- [ ] [`lab-08`](../labs/README.md#lab-08) Least-privilege access review and cost guardrails
+- [ ] [`lab-07`](../labs/README.md#lab-07) Drift, agent and token usage monitoring
+- [ ] [`lab-08`](../labs/README.md#lab-08) Least privilege, guardrails and cost controls
 
 <!-- progress:checklist:end -->
+
+## Details to cover
+
+Points from the official outline that the short summaries above leave out:
+
+- `4.1.1`: CloudWatch generative AI observability and Bedrock evaluations
+- `4.1.5`: automated responses to agent failures, not only alerts
+- `4.2.4`: reliability as well as cost and performance
+- `4.3.6`: subnets as well as VPCs and security groups
+- `4.3.9`: responsible AI policies as well as data protection
 
 ## Notes
 

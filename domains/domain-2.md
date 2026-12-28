@@ -54,6 +54,16 @@ IDs match the official skill numbers. The descriptions are my own short summarie
 
 <!-- progress:checklist:end -->
 
+## Details to cover
+
+Points from the official outline that the short summaries above leave out:
+
+- `2.1.1`: explicit criteria for selecting a foundation model
+- `2.1.3`: algorithms and solution templates, not only models
+- `2.2.2`: frameworks that script mode supports
+- `2.2.6`: combining models to cut cost, not only to improve results
+- `2.3.7`: how human review fits into the workflow
+
 ## Notes
 
 _No notes yet._

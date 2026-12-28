@@ -13,7 +13,7 @@ certification, organized around the official MLA-C02 exam guide.
 | :-- | --: | --: | :-- |
 | [1. Data Preparation for ML and AI](domains/domain-1.md) | 28% | 0/27 | `░░░░░░░░░░░░░░░░░░░░` 0% |
 | [2. ML Model and Foundation Model (FM) Development](domains/domain-2.md) | 24% | 0/29 | `░░░░░░░░░░░░░░░░░░░░` 0% |
-| [3. Deployment and Orchestration of ML and AI Workflows](domains/domain-3.md) | 24% | 0/32 | `░░░░░░░░░░░░░░░░░░░░` 0% |
+| [3. Deployment and Orchestration of ML and AI Workflows](domains/domain-3.md) | 24% | 0/33 | `░░░░░░░░░░░░░░░░░░░░` 0% |
 | [4. Operating, Monitoring, and Securing ML and AI Solutions](domains/domain-4.md) | 24% | 0/27 | `░░░░░░░░░░░░░░░░░░░░` 0% |
 
 Last updated: not started
@@ -21,22 +21,28 @@ Last updated: not started
 <!-- progress:overview:end -->
 
 The percentage measures how much of this study plan is done. It does not estimate
-the probability of passing the exam. Each domain counts its completed skills and
+the probability of passing the exam, and a checked box is not proof of hands-on skill.
+[Experiments](experiments/README.md) hold that evidence. Each domain counts its completed skills and
 labs equally, and the total weights the domains as the exam does.
 
 ## Target exam
 
-The target is **MLA-C02**. As checked on 28 December 2026, AWS sources disagree
-about the transition:
+I am studying for **MLA-C02**, using its
+[official exam guide](https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html).
+Studying for it does not mean that every candidate can book it today. On 28 December
+2026, the [certification page](https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/)
+said:
 
-- The [certification page](https://aws.amazon.com/certification/certified-machine-learning-engineer-associate/)
-  lists MLA-C01 as current, with 13 January 2027 as its last day, and offers the
-  updated exam as a beta (ME1-C02).
-- The [exam guide comparison](https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/mla-02-comparison.html)
-  gives 29 September 2026 as the start of MLA-C02.
+| Exam | Status |
+| :-- | :-- |
+| MLA-C02 beta, also listed as ME1-C02 | Delivery began on 29 September 2026, in English only |
+| MLA-C02 general availability | Registration and delivery dates to be determined |
+| MLA-C01 | Two last days: 13 January 2027 for all languages, and 28 September 2026 for English |
 
-Both point to MLA-C02 for anyone starting now. Check the certification page again
-before booking.
+The [exam guide comparison](https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/mla-02-comparison.html)
+gives 29 September 2026 as the start of MLA-C02 without mentioning the beta. Because
+these sources conflict, confirm the exam code, language and date on the certification
+page before booking.
 
 ## Roadmap
 
@@ -44,7 +50,8 @@ The order follows dependencies between topics. There are no target dates yet.
 
 1. **Data foundations:** tasks 1.1 to 1.3, then `lab-01` and `lab-02`.
 2. **Modeling and evaluation:** tasks 2.1 to 2.3, then `lab-03` and `lab-04`.
-3. **Deployment and automation:** tasks 3.1 to 3.3, then `lab-05` and `lab-06`.
+3. **Deployment and automation:** tasks 3.1 to 3.3, then `lab-05`, `lab-06`
+   and `lab-09`.
 4. **Operations and security:** tasks 4.1 to 4.3, then `lab-07` and `lab-08`.
 5. **Review:** revisit weak areas using the official practice material.
 
@@ -63,7 +70,7 @@ Requires Python 3.11 or later. See [setup for Windows and macOS](scripts/README.
 ```sh
 python scripts/progress.py status              # show progress
 python scripts/progress.py complete 1.1.1      # mark one or more items as done
-python scripts/progress.py complete lab-01 --date 2027-01-15
+python scripts/progress.py complete lab-01 --date 2026-12-28   # finished on an earlier date
 python scripts/progress.py reopen 1.1.1        # undo
 python scripts/progress.py render              # regenerate after editing the JSON by hand
 ```
@@ -71,11 +78,11 @@ python scripts/progress.py render              # regenerate after editing the JS
 To use checkboxes instead, open [`scripts/progress-editor.html`](scripts/progress-editor.html)
 from your clone in a browser. It edits `progress.json` only, so run `render` afterwards.
 
-Add `--dry-run` to `complete`, `reopen` or `render` to preview the changes. Then
+Record only finished work: future dates are refused. Add `--dry-run` to `complete`, `reopen` or `render` to preview the changes. Then
 commit and push:
 
 ```sh
-git add -A
+git add progress.json README.md domains labs
 git commit -m "study: complete 1.1.1"
 git push
 ```
