@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+.aws/
+credentials*
+*.pem
+*.key
+*.tfvars
+*.tfstate*
+.terraform/
+
+# Local data and model artifacts
+data/
+mlruns/
+*.parquet
+*.safetensors
+*.pt
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/

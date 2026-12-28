@@ -1,0 +1,731 @@
+{
+  "schema_version": 1,
+  "certification": {
+    "name": "AWS Certified Machine Learning Engineer - Associate",
+    "exam_code": "MLA-C02",
+    "guide_url": "https://docs.aws.amazon.com/aws-certification/latest/machine-learning-engineer-associate-02/machine-learning-engineer-associate-02.html"
+  },
+  "last_updated": null,
+  "domains": [
+    {
+      "number": 1,
+      "name": "Data Preparation for ML and AI",
+      "weight": 28,
+      "tasks": [
+        {
+          "id": "1.1",
+          "title": "Collect and store data",
+          "skills": [
+            {
+              "id": "1.1.1",
+              "title": "Extract data from AWS storage and database sources",
+              "completed": null
+            },
+            {
+              "id": "1.1.2",
+              "title": "Choose and configure storage for cost, performance and compliance",
+              "completed": null
+            },
+            {
+              "id": "1.1.3",
+              "title": "Troubleshoot ingestion and storage capacity issues",
+              "completed": null
+            },
+            {
+              "id": "1.1.4",
+              "title": "Ingest streaming data",
+              "completed": null
+            },
+            {
+              "id": "1.1.5",
+              "title": "Pick data formats that match access patterns",
+              "completed": null
+            },
+            {
+              "id": "1.1.6",
+              "title": "Merge data from multiple sources",
+              "completed": null
+            },
+            {
+              "id": "1.1.7",
+              "title": "Configure vector databases",
+              "completed": null
+            },
+            {
+              "id": "1.1.8",
+              "title": "Ingest and store text, image and audio data",
+              "completed": null
+            },
+            {
+              "id": "1.1.9",
+              "title": "Load data into SageMaker Feature Store",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "1.2",
+          "title": "Transform data and engineer features",
+          "skills": [
+            {
+              "id": "1.2.1",
+              "title": "Transform data with AWS tooling",
+              "completed": null
+            },
+            {
+              "id": "1.2.2",
+              "title": "Create and manage features",
+              "completed": null
+            },
+            {
+              "id": "1.2.3",
+              "title": "Transform streaming data",
+              "completed": null
+            },
+            {
+              "id": "1.2.4",
+              "title": "Apply feature engineering techniques",
+              "completed": null
+            },
+            {
+              "id": "1.2.5",
+              "title": "Use embedding models for text and images",
+              "completed": null
+            },
+            {
+              "id": "1.2.6",
+              "title": "Apply advanced text pre-processing",
+              "completed": null
+            },
+            {
+              "id": "1.2.7",
+              "title": "Prepare documents for RAG",
+              "completed": null
+            },
+            {
+              "id": "1.2.8",
+              "title": "Mask, redact and anonymize data",
+              "completed": null
+            },
+            {
+              "id": "1.2.9",
+              "title": "Prepare data for fine-tuning, pre-training and distillation",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "1.3",
+          "title": "Validate data quality and manage bias",
+          "skills": [
+            {
+              "id": "1.3.1",
+              "title": "Validate data quality",
+              "completed": null
+            },
+            {
+              "id": "1.3.2",
+              "title": "Label and annotate data",
+              "completed": null
+            },
+            {
+              "id": "1.3.3",
+              "title": "Identify and mitigate bias in data",
+              "completed": null
+            },
+            {
+              "id": "1.3.4",
+              "title": "Balance multimodal data distributions",
+              "completed": null
+            },
+            {
+              "id": "1.3.5",
+              "title": "Resolve class imbalance",
+              "completed": null
+            },
+            {
+              "id": "1.3.6",
+              "title": "Validate the integrity of AI training data",
+              "completed": null
+            },
+            {
+              "id": "1.3.7",
+              "title": "Clean data",
+              "completed": null
+            }
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-01",
+          "title": "Columnar data pipeline with quality checks",
+          "skills": [
+            "1.1.5",
+            "1.2.1",
+            "1.3.1"
+          ],
+          "completed": null
+        },
+        {
+          "id": "lab-02",
+          "title": "Document chunking and vector search",
+          "skills": [
+            "1.1.7",
+            "1.2.5",
+            "1.2.7"
+          ],
+          "completed": null
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "ML Model and Foundation Model (FM) Development",
+      "weight": 24,
+      "tasks": [
+        {
+          "id": "2.1",
+          "title": "Choose modeling approaches",
+          "skills": [
+            {
+              "id": "2.1.1",
+              "title": "Select foundation models in Amazon Bedrock",
+              "completed": null
+            },
+            {
+              "id": "2.1.2",
+              "title": "Identify fine-tuning strategies",
+              "completed": null
+            },
+            {
+              "id": "2.1.3",
+              "title": "Compare ML and generative AI models for a business need",
+              "completed": null
+            },
+            {
+              "id": "2.1.4",
+              "title": "Weigh custom, managed, pre-trained and FM options",
+              "completed": null
+            },
+            {
+              "id": "2.1.5",
+              "title": "Select RAG architecture patterns",
+              "completed": null
+            },
+            {
+              "id": "2.1.6",
+              "title": "Trade off ML performance, training time and cost",
+              "completed": null
+            },
+            {
+              "id": "2.1.7",
+              "title": "Trade off AI performance, latency and cost",
+              "completed": null
+            },
+            {
+              "id": "2.1.8",
+              "title": "Apply AWS AI services to business problems",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "title": "Train, fine-tune and customize models",
+          "skills": [
+            {
+              "id": "2.2.1",
+              "title": "Use SageMaker AI built-in algorithms and ML libraries",
+              "completed": null
+            },
+            {
+              "id": "2.2.2",
+              "title": "Configure SageMaker AI script mode",
+              "completed": null
+            },
+            {
+              "id": "2.2.3",
+              "title": "Run hyperparameter optimization",
+              "completed": null
+            },
+            {
+              "id": "2.2.4",
+              "title": "Reduce training time",
+              "completed": null
+            },
+            {
+              "id": "2.2.5",
+              "title": "Prevent overfitting, underfitting and catastrophic forgetting",
+              "completed": null
+            },
+            {
+              "id": "2.2.6",
+              "title": "Combine multiple models",
+              "completed": null
+            },
+            {
+              "id": "2.2.7",
+              "title": "Adjust fundamental hyperparameters",
+              "completed": null
+            },
+            {
+              "id": "2.2.8",
+              "title": "Customize AI solutions with prompting and fine-tuning",
+              "completed": null
+            },
+            {
+              "id": "2.2.9",
+              "title": "Optimize retrieval components and embedding models",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "title": "Evaluate ML and AI systems",
+          "skills": [
+            {
+              "id": "2.3.1",
+              "title": "Run reproducible experiments",
+              "completed": null
+            },
+            {
+              "id": "2.3.2",
+              "title": "Create performance baselines and detect drift",
+              "completed": null
+            },
+            {
+              "id": "2.3.3",
+              "title": "Compare shadow and production variants",
+              "completed": null
+            },
+            {
+              "id": "2.3.4",
+              "title": "Explain model outputs",
+              "completed": null
+            },
+            {
+              "id": "2.3.5",
+              "title": "Debug convergence issues",
+              "completed": null
+            },
+            {
+              "id": "2.3.6",
+              "title": "Evaluate traditional ML and generative AI models",
+              "completed": null
+            },
+            {
+              "id": "2.3.7",
+              "title": "Set up human evaluation",
+              "completed": null
+            },
+            {
+              "id": "2.3.8",
+              "title": "Apply NLP evaluation metrics",
+              "completed": null
+            },
+            {
+              "id": "2.3.9",
+              "title": "Evaluate AI output quality, safety and bias",
+              "completed": null
+            },
+            {
+              "id": "2.3.10",
+              "title": "Monitor RAG systems and retrieval accuracy",
+              "completed": null
+            }
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-03",
+          "title": "Reproducible training with experiment tracking",
+          "skills": [
+            "2.2.3",
+            "2.3.1"
+          ],
+          "completed": null
+        },
+        {
+          "id": "lab-04",
+          "title": "RAG evaluation harness",
+          "skills": [
+            "2.1.5",
+            "2.3.8",
+            "2.3.9"
+          ],
+          "completed": null
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Deployment and Orchestration of ML and AI Workflows",
+      "weight": 24,
+      "tasks": [
+        {
+          "id": "3.1",
+          "title": "Manage deployment infrastructure",
+          "skills": [
+            {
+              "id": "3.1.1",
+              "title": "Select compute environments and deployment targets",
+              "completed": null
+            },
+            {
+              "id": "3.1.2",
+              "title": "Select orchestrators and multi-model strategies",
+              "completed": null
+            },
+            {
+              "id": "3.1.3",
+              "title": "Select inference strategies",
+              "completed": null
+            },
+            {
+              "id": "3.1.4",
+              "title": "Select foundation model deployment options",
+              "completed": null
+            },
+            {
+              "id": "3.1.5",
+              "title": "Bring externally built models into AWS",
+              "completed": null
+            },
+            {
+              "id": "3.1.6",
+              "title": "Deploy and configure agents",
+              "completed": null
+            },
+            {
+              "id": "3.1.7",
+              "title": "Configure FM deployment, hosting and resources",
+              "completed": null
+            },
+            {
+              "id": "3.1.8",
+              "title": "Apply RAG system configurations",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "3.2",
+          "title": "Provision and configure resources",
+          "skills": [
+            {
+              "id": "3.2.1",
+              "title": "Balance on-demand and provisioned resources",
+              "completed": null
+            },
+            {
+              "id": "3.2.2",
+              "title": "Automate compute provisioning across stacks",
+              "completed": null
+            },
+            {
+              "id": "3.2.3",
+              "title": "Build and maintain containers",
+              "completed": null
+            },
+            {
+              "id": "3.2.4",
+              "title": "Run SageMaker AI endpoints inside a VPC",
+              "completed": null
+            },
+            {
+              "id": "3.2.5",
+              "title": "Deploy and host models programmatically",
+              "completed": null
+            },
+            {
+              "id": "3.2.6",
+              "title": "Choose auto scaling metrics",
+              "completed": null
+            },
+            {
+              "id": "3.2.7",
+              "title": "Create and manage Bedrock knowledge bases",
+              "completed": null
+            },
+            {
+              "id": "3.2.8",
+              "title": "Implement retrieval pipelines",
+              "completed": null
+            },
+            {
+              "id": "3.2.9",
+              "title": "Implement agent state management",
+              "completed": null
+            },
+            {
+              "id": "3.2.10",
+              "title": "Scale GPU workloads",
+              "completed": null
+            },
+            {
+              "id": "3.2.11",
+              "title": "Deploy agentic workflow infrastructure",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "3.3",
+          "title": "Automate orchestration and CI/CD",
+          "skills": [
+            {
+              "id": "3.3.1",
+              "title": "Implement deployment strategies and rollback",
+              "completed": null
+            },
+            {
+              "id": "3.3.2",
+              "title": "Configure and troubleshoot AWS developer tools",
+              "completed": null
+            },
+            {
+              "id": "3.3.3",
+              "title": "Configure training and inference jobs",
+              "completed": null
+            },
+            {
+              "id": "3.3.4",
+              "title": "Automate testing in CI/CD pipelines",
+              "completed": null
+            },
+            {
+              "id": "3.3.5",
+              "title": "Build model retraining mechanisms",
+              "completed": null
+            },
+            {
+              "id": "3.3.6",
+              "title": "Manage model versions for audits",
+              "completed": null
+            },
+            {
+              "id": "3.3.7",
+              "title": "Manage prompts",
+              "completed": null
+            },
+            {
+              "id": "3.3.8",
+              "title": "Automate agent deployment and versioning",
+              "completed": null
+            },
+            {
+              "id": "3.3.9",
+              "title": "Test AI models and prompts",
+              "completed": null
+            },
+            {
+              "id": "3.3.10",
+              "title": "Automate deployment of fine-tuned model versions",
+              "completed": null
+            },
+            {
+              "id": "3.3.11",
+              "title": "Orchestrate RAG updates and knowledge base refreshes",
+              "completed": null
+            }
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-05",
+          "title": "Containerized inference service",
+          "skills": [
+            "3.1.3",
+            "3.2.3"
+          ],
+          "completed": null
+        },
+        {
+          "id": "lab-06",
+          "title": "CI/CD pipeline with model versioning and rollback",
+          "skills": [
+            "3.3.1",
+            "3.3.4",
+            "3.3.6"
+          ],
+          "completed": null
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "name": "Operating, Monitoring, and Securing ML and AI Solutions",
+      "weight": 24,
+      "tasks": [
+        {
+          "id": "4.1",
+          "title": "Monitor inference and performance",
+          "skills": [
+            {
+              "id": "4.1.1",
+              "title": "Monitor model performance in production",
+              "completed": null
+            },
+            {
+              "id": "4.1.2",
+              "title": "Detect anomalies and errors in workflows",
+              "completed": null
+            },
+            {
+              "id": "4.1.3",
+              "title": "Detect changes in data distribution",
+              "completed": null
+            },
+            {
+              "id": "4.1.4",
+              "title": "Use A/B testing in production",
+              "completed": null
+            },
+            {
+              "id": "4.1.5",
+              "title": "Monitor agent performance and coordination",
+              "completed": null
+            },
+            {
+              "id": "4.1.6",
+              "title": "Monitor foundation model performance",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "title": "Optimize cost and performance",
+          "skills": [
+            {
+              "id": "4.2.1",
+              "title": "Select inference instance families",
+              "completed": null
+            },
+            {
+              "id": "4.2.2",
+              "title": "Troubleshoot resources with observability tools",
+              "completed": null
+            },
+            {
+              "id": "4.2.3",
+              "title": "Build performance dashboards",
+              "completed": null
+            },
+            {
+              "id": "4.2.4",
+              "title": "Optimize capacity",
+              "completed": null
+            },
+            {
+              "id": "4.2.5",
+              "title": "Control costs and quotas",
+              "completed": null
+            },
+            {
+              "id": "4.2.6",
+              "title": "Select purchasing options",
+              "completed": null
+            },
+            {
+              "id": "4.2.7",
+              "title": "Evaluate the cost of FM inference",
+              "completed": null
+            },
+            {
+              "id": "4.2.8",
+              "title": "Monitor agent resource consumption",
+              "completed": null
+            },
+            {
+              "id": "4.2.9",
+              "title": "Manage FM inference costs",
+              "completed": null
+            },
+            {
+              "id": "4.2.10",
+              "title": "Monitor token, embedding and vector storage costs",
+              "completed": null
+            }
+          ]
+        },
+        {
+          "id": "4.3",
+          "title": "Secure workloads and endpoints",
+          "skills": [
+            {
+              "id": "4.3.1",
+              "title": "Scan CI/CD code and images for vulnerabilities",
+              "completed": null
+            },
+            {
+              "id": "4.3.2",
+              "title": "Apply least privilege to ML and AI artifacts",
+              "completed": null
+            },
+            {
+              "id": "4.3.3",
+              "title": "Configure IAM policies and roles",
+              "completed": null
+            },
+            {
+              "id": "4.3.4",
+              "title": "Configure auditing, compliance and logging",
+              "completed": null
+            },
+            {
+              "id": "4.3.5",
+              "title": "Debug security issues",
+              "completed": null
+            },
+            {
+              "id": "4.3.6",
+              "title": "Isolate systems with VPCs and security groups",
+              "completed": null
+            },
+            {
+              "id": "4.3.7",
+              "title": "Mitigate risks and vulnerabilities",
+              "completed": null
+            },
+            {
+              "id": "4.3.8",
+              "title": "Choose credential types for FM access",
+              "completed": null
+            },
+            {
+              "id": "4.3.9",
+              "title": "Implement guardrails and sensitive data protection",
+              "completed": null
+            }
+          ]
+        }
+      ],
+      "labs": [
+        {
+          "id": "lab-07",
+          "title": "Drift detection and monitoring dashboard",
+          "skills": [
+            "4.1.3",
+            "4.2.3"
+          ],
+          "completed": null
+        },
+        {
+          "id": "lab-08",
+          "title": "Least-privilege access review and cost guardrails",
+          "skills": [
+            "4.2.5",
+            "4.3.2",
+            "4.3.3"
+          ],
+          "completed": null
+        }
+      ]
+    }
+  ]
+}
